@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questionnaire</title>
+<style>
+  :root {
+    --fond: #f4f1ea;
+    --carte: #ffffff;
+    --texte: #161616;
+    --doux: #555;
+    --accent: #1f4fd1;
+    --accent-texte: #ffffff;
+    --bord: #d6d2c8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fond: #111214;
+      --carte: #1c1d21;
+      --texte: #f2f2f2;
+      --doux: #b4b4b4;
+      --accent: #7ea2ff;
+      --accent-texte: #0b0c10;
+      --bord: #34363c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--fond);
+    color: var(--texte);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  }
+  main {
+    width: 100%;
+    max-width: 480px;
+    background: var(--carte);
+    border: 1px solid var(--bord);
+    border-radius: 20px;
+    padding: 28px 22px;
+  }
+  .progression { font-size: 15px; color: var(--doux); margin: 0 0 8px; }
+  .barre { height: 6px; background: var(--bord); border-radius: 3px; overflow: hidden; margin-bottom: 24px; }
+  .barre span { display: block; height: 100%; background: var(--accent); transition: width .25s; }
+  h1 { font-size: 24px; line-height: 1.3; margin: 0 0 20px; }
+  .choix { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+  .choix label {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 18px; padding: 16px;
+    border: 2px solid var(--bord); border-radius: 14px; cursor: pointer;
+  }
+  .choix input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
+  .choix label:has(input:checked) { border-color: var(--accent); }
+  button {
+    font: inherit; font-size: 18px; font-weight: 600;
+    width: 100%; padding: 16px; border: 0; border-radius: 14px;
+    background: var(--accent); color: var(--accent-texte); cursor: pointer;
+  }
+  button:disabled { opacity: .4; cursor: default; }
+  .voile {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .voile[hidden] { display: none; }
+  .popup {
+    width: 100%; max-width: 400px; background: var(--carte);
+    border: 1px solid var(--bord);
+    border-radius: 20px; padding: 28px 22px; text-align: center;
+  }
+  .popup h2 { margin: 0 0 12px; font-size: 24px; }
+  .popup p { font-size: 18px; line-height: 1.5; margin: 0 0 24px; white-space: pre-line; }
+</style>
+</head>
+<body>
+<main>
+  <p class="progression" id="progression"></p>
+  <div class="barre"><span id="barre"></span></div>
+  <h1 id="question"></h1>
+  <div class="choix" id="choix"></div>
+  <button id="suivant" disabled>Suivant</button>
+</main>
+
+<div class="voile" id="voile" hidden>
+  <div class="popup" role="dialog" aria-modal="true" aria-labelledby="popup-titre">
+    <h2 id="popup-titre"></h2>
+    <p id="popup-message"></p>
+    <button id="fermer">Fermer</button>
+  </div>
+</div>
+
+<script>
+// ===== CONTENU : modifier ici les questions et le message final =====
+const QUESTIONS = [
+  { question: "Question 1", choix: ["Réponse A", "Réponse B", "Réponse C"] },
+  { question: "Question 2", choix: ["Réponse A", "Réponse B", "Réponse C"] },
+  { question: "Question 3", choix: ["Réponse A", "Réponse B", "Réponse C"] },
+];
+
+const MESSAGE_FINAL = {
+  titre: "Merci !",
+  texte: "Ton message ici",
+};
+// ===== FIN DU CONTENU =====
+
+const el = (id) => document.getElementById(id);
+let etape = 0;
+const reponses = [];
+
+function afficher() {
+  const q = QUESTIONS[etape];
+  el("progression").textContent = `Question ${etape + 1} sur ${QUESTIONS.length}`;
+  el("barre").style.width = `${(etape / QUESTIONS.length) * 100}%`;
+  el("question").textContent = q.question;
+  el("choix").innerHTML = "";
+  q.choix.forEach((texte, i) => {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "choix";
+    input.value = i;
+    input.addEventListener("change", () => { el("suivant").disabled = false; });
+    label.append(input, document.createTextNode(texte));
+    el("choix").append(label);
+  });
+  el("suivant").disabled = true;
+  el("suivant").textContent = etape === QUESTIONS.length - 1 ? "Terminer" : "Suivant";
+}
+
+el("suivant").addEventListener("click", () => {
+  const coche = document.querySelector('input[name="choix"]:checked');
+  if (!coche) return;
+  reponses[etape] = QUESTIONS[etape].choix[coche.value];
+  if (etape < QUESTIONS.length - 1) {
+    etape++;
+    afficher();
+  } else {
+    el("barre").style.width = "100%";
+    el("popup-titre").textContent = MESSAGE_FINAL.titre;
+    el("popup-message").textContent = MESSAGE_FINAL.texte;
+    el("voile").hidden = false;
+    el("fermer").focus();
+  }
+});
+
+el("fermer").addEventListener("click", () => {
+  el("voile").hidden = true;
+  etape = 0;
+  reponses.length = 0;
+  afficher();
+});
+
+afficher();
+</script>
+</body>
+</html>
